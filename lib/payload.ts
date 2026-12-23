@@ -57,6 +57,14 @@ function toParagraphs(text: unknown): string[] | undefined {
   return paras.length ? paras : undefined
 }
 
+// Compressed H.264 copies served straight from /public (Vercel CDN). They win
+// over the CMS upload, skipping the multi-MB originals and the /api/media proxy.
+// To use a new CMS video for one of these projects, remove its entry here.
+const VIDEO_OVERRIDES: Record<string, string> = {
+  TourTaichung2023: '/taichung.mp4',
+  '3D-chuanghua': '/chuanghua.mp4',
+}
+
 function mapProject(d: any, i = 0): CMSProject {
   const fallback = getPlaceholderProjectBySlug(d.slug)
   return {
@@ -68,7 +76,7 @@ function mapProject(d: any, i = 0): CMSProject {
     year: typeof d.year === 'number' ? d.year : new Date().getFullYear(),
     coverColor: COLORS[i % COLORS.length],
     coverSrc: urlOf(d.coverImage) || fallback?.coverSrc || '',
-    videoSrc: urlOf(d.video) || fallback?.videoSrc || '',
+    videoSrc: VIDEO_OVERRIDES[d.slug] || urlOf(d.video) || fallback?.videoSrc || '',
     orientation: d.orientation === 'portrait' || d.orientation === 'square'
       ? d.orientation
       : fallback?.orientation ?? 'landscape',
