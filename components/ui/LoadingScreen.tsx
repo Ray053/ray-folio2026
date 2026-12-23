@@ -19,6 +19,17 @@ if (typeof window !== 'undefined') {
 const SVG_SIZE = 110
 const VB       = 432           // viewBox size
 const STEP     = 7             // sampling grid step in viewBox units
+const DOTS     = 36            // a handful of particles, not one per sample
+
+// Particle palette: mostly the cool blue-white, with a few orange / acid-green
+// sparks that echo the colours flashed when the logo lands.
+const ORANGE = '#FF8A3D'
+const GREEN  = '#CCFF00'
+const COLORS = ['#E1F2FF', '#E1F2FF', '#8AA5FF', '#5C82FF', '#E1F2FF', '#8AA5FF', ORANGE, GREEN]
+
+// Pivot for the R's head tilt, in viewBox units — where the bowl meets the
+// stem, so the head nods around its own neck.
+const R_PIVOT = '138 236'
 
 const LOGO_PATHS = [
   "M90.3108 92.1917L125.993 92.1547C141.562 92.1437 156.373 90.8907 171.411 95.7057C224.916 112.836 234.683 179.093 193.662 214.958C186.603 221.13 179.748 224.462 171.474 228.6C174.806 231.805 182.011 241.351 185.105 245.309L211.93 280.052L240.632 316.914C245.705 323.361 254.02 333.367 258.31 339.975C249.616 340.083 240.923 340.266 232.233 340.524C221.396 340.793 212.147 341.33 201.323 339.459C181.888 336.1 163.051 325.623 151.739 309.147C143.027 296.599 139.741 281.068 142.624 266.067C145.903 249.25 157.442 237.997 171.218 228.704C158.877 233.34 151.235 235.332 138.107 236.439C137.335 215.382 137.93 189.763 137.98 168.495C114.122 165.608 86.6328 174.845 67.2678 158.788C59.6438 152.352 54.9198 143.124 54.1578 133.175C52.2478 110.379 67.8718 93.7717 90.3108 92.1917ZM181.198 165.907C189.438 164.329 194.823 156.349 193.201 148.118C191.579 139.886 183.569 134.545 175.347 136.212C167.187 137.866 161.896 145.801 163.506 153.969C165.115 162.138 173.021 167.472 181.198 165.907Z",
@@ -30,11 +41,13 @@ type Dot = {
   x: number; y: number
   tx: number; ty: number
   vx: number; vy: number
+  heading: number     // wander direction (radians)
+  seed: number        // per-dot phase for the wander curve
   k: number           // spring stiffness → speed difference
   alpha: number
   size: number
-  startFrame: number
-  arrived: number     // 0→1 settle amount
+  color: string
+  gatherFrame: number // when this dot stops wandering and heads home
 }
 
 export function LoadingScreen() {
@@ -44,6 +57,8 @@ export function LoadingScreen() {
   const path1Ref   = useRef<SVGPathElement>(null)
   const path2Ref   = useRef<SVGPathElement>(null)
   const path3Ref   = useRef<SVGPathElement>(null)
+  const orangeRef  = useRef<SVGGElement>(null)
+  const greenRef   = useRef<SVGGElement>(null)
   const [done, setDone] = useState(false)
 
   useEffect(() => {
@@ -51,7 +66,10 @@ export function LoadingScreen() {
     const overlay = overlayRef.current
     const svgEl   = svgRef.current
     const paths   = [path1Ref.current, path2Ref.current, path3Ref.current]
+    const rHead   = path1Ref.current
+    const echoes  = [orangeRef.current, greenRef.current]
     if (!canvas || !overlay || !svgEl) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     const ctx = canvas.getContext('2d')!
     canvas.width  = window.innerWidth
@@ -77,7 +95,8 @@ export function LoadingScreen() {
       tl.fromTo(paths,
           { opacity: 0, y: 12 },
           { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: 'power3.out', delay: 0.2 })
-        .to({}, { duration: 0.3 })
+      if (!reduce) tl.add(impact())
+      tl.to({}, { duration: 0.3 })
         .add(() => flyToNavbar())
       return () => {
         tl.kill()
@@ -102,105 +121,104 @@ export function LoadingScreen() {
         }
       }
     }
-    // Shuffle for organic stagger
+    // Pick a handful of logo points as landing spots — the crisp SVG logo
+    // takes over on impact, so the dots only need to converge on its shape.
     for (let i = targets.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
       ;[targets[i], targets[j]] = [targets[j], targets[i]]
     }
+    const landing = targets.slice(0, DOTS)
 
-    // ── Build one particle per target ──────────────────────────
-    const dots: Dot[] = targets.map((tgt) => {
-      const angle  = Math.random() * Math.PI * 2
-      const radius = 240 + Math.random() * Math.max(cx, cy)
+    // ── A few dots that drift across the screen, then gather ──────
+    const dots: Dot[] = landing.map((tgt, i) => {
+      const heading = Math.random() * Math.PI * 2
+      const speed   = 1.6 + Math.random() * 2.2
       return {
-        x: cx + Math.cos(angle) * radius,
-        y: cy + Math.sin(angle) * radius,
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
         tx: tgt.x,
         ty: tgt.y,
-        vx: 0, vy: 0,
+        vx: Math.cos(heading) * speed,
+        vy: Math.sin(heading) * speed,
+        heading,
+        seed: Math.random() * 100,
         // Speed difference: fast snappers vs slow drifters
-        k: 0.035 + Math.random() * 0.075,
+        k: 0.05 + Math.random() * 0.06,
         alpha: 0,
-        size: 0.8 + Math.random() * 1.6,
-        startFrame: Math.floor(Math.random() * 22),
-        arrived: 0,
+        size: 2 + Math.random() * 2,
+        color: COLORS[i % COLORS.length],
+        gatherFrame: 34 + Math.floor(Math.random() * 18),
       }
     })
 
     let frame = 0
-    let phase: 'gather' | 'materialize' = 'gather'
     let raf: number
-
-    const GATHER_END      = 105   // ~1.75s — let slow particles arrive
-    const MATERIALIZE_END = 140
+    const IMPACT = 92   // ~1.5s: wander ~0.6s, gather ~0.9s
 
     const tick = () => {
       frame++
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       for (const d of dots) {
-        if (frame < d.startFrame) continue
+        d.alpha = Math.min(d.alpha + 0.08, 1)
 
-        if (phase === 'gather') {
-          d.alpha = Math.min(d.alpha + 0.06, 1)
-
-          // Spring toward target — k varies per particle → speed difference
-          const dx = d.tx - d.x
-          const dy = d.ty - d.y
-          d.vx += dx * d.k
-          d.vy += dy * d.k
-          d.vx *= 0.80
-          d.vy *= 0.80
-          d.x  += d.vx
-          d.y  += d.vy
-
-          const dist = Math.hypot(dx, dy)
-          d.arrived = Math.max(d.arrived, 1 - Math.min(dist / 80, 1))
+        if (frame < d.gatherFrame) {
+          // Wander: keep speed, let the heading curl a little each frame.
+          d.heading += Math.sin(frame * 0.06 + d.seed) * 0.08
+          const speed = Math.hypot(d.vx, d.vy)
+          d.vx = Math.cos(d.heading) * speed
+          d.vy = Math.sin(d.heading) * speed
         } else {
-          d.alpha = Math.max(0, d.alpha - 0.06)
+          // Spring toward the landing spot — k varies per dot.
+          d.vx = (d.vx + (d.tx - d.x) * d.k) * 0.8
+          d.vy = (d.vy + (d.ty - d.y) * d.k) * 0.8
         }
+        d.x += d.vx
+        d.y += d.vy
 
-        if (d.alpha < 0.01) continue
-
-        // Brighter as it settles into place
-        const bright = 0.5 + d.arrived * 0.5
-        const halo   = d.size * 3
-
-        const glow = ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, halo)
-        glow.addColorStop(0,   `rgba(205, 230, 245, ${d.alpha * bright})`)
-        glow.addColorStop(0.4, `rgba(100, 165, 210, ${d.alpha * 0.5})`)
-        glow.addColorStop(1,   `rgba(60, 110, 160, 0)`)
+        ctx.globalAlpha = d.alpha
+        ctx.shadowColor = d.color
+        ctx.shadowBlur  = 10
+        ctx.fillStyle   = d.color
         ctx.beginPath()
-        ctx.arc(d.x, d.y, halo, 0, Math.PI * 2)
-        ctx.fillStyle = glow
-        ctx.fill()
-
-        ctx.beginPath()
-        ctx.arc(d.x, d.y, d.size * 0.7, 0, Math.PI * 2)
-        ctx.fillStyle = `rgba(225, 242, 255, ${d.alpha})`
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI * 2)
         ctx.fill()
       }
+      ctx.globalAlpha = 1
+      ctx.shadowBlur  = 0
 
-      if (phase === 'gather' && frame >= GATHER_END) {
-        phase = 'materialize'
-        // Crisp logo fades in as particles dissolve into it
-        gsap.to(svgEl, { opacity: 1, duration: 0.2 })
-        gsap.fromTo(paths,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.5, stagger: 0.08, ease: 'power2.out' }
-        )
-      }
-
-      if (phase === 'materialize' && frame >= MATERIALIZE_END) {
+      if (frame >= IMPACT) {
         cancelAnimationFrame(raf)
         ctx.clearRect(0, 0, canvas.width, canvas.height)
-        flyToNavbar()
+        gsap.set(svgEl, { opacity: 1 })
+        gsap.set(paths, { opacity: 1 })
+        gsap.timeline()
+          .add(impact())
+          .to({}, { duration: 0.2 })
+          .add(() => flyToNavbar())
         return
       }
 
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
+
+    // The landing: the logo squashes on impact and springs back, orange and
+    // green ghosts split off either side and snap home, and the R's head
+    // tilts and bounces back upright.
+    function impact() {
+      const tl = gsap.timeline()
+      tl.fromTo(svgEl,
+          { scaleX: 1.16, scaleY: 0.84, transformOrigin: '50% 100%' },
+          { scaleX: 1, scaleY: 1, duration: 0.7, ease: 'elastic.out(1, 0.35)' }, 0)
+        .fromTo(echoes[0], { opacity: 0.9, x: -10 },
+          { opacity: 0, x: 0, duration: 0.5, ease: 'power3.out' }, 0)
+        .fromTo(echoes[1], { opacity: 0.9, x: 10 },
+          { opacity: 0, x: 0, duration: 0.5, ease: 'power3.out' }, 0)
+        .fromTo(rHead, { rotation: -16, svgOrigin: R_PIVOT },
+          { rotation: 0, svgOrigin: R_PIVOT, duration: 0.95, ease: 'elastic.out(1.2, 0.3)' }, 0.05)
+      return tl
+    }
 
     function flyToNavbar() {
       const navLogo = document.querySelector('[data-logo-target]') as HTMLElement | null
@@ -275,6 +293,13 @@ export function LoadingScreen() {
           fill="none"
           style={{ overflow: 'visible', display: 'block' }}
         >
+          {/* Colour ghosts shown only for the instant of impact. */}
+          <g ref={orangeRef} fill={ORANGE} opacity={0}>
+            <path d={LOGO_PATHS[0]} /><path d={LOGO_PATHS[1]} /><path d={LOGO_PATHS[2]} />
+          </g>
+          <g ref={greenRef} fill={GREEN} opacity={0}>
+            <path d={LOGO_PATHS[0]} /><path d={LOGO_PATHS[1]} /><path d={LOGO_PATHS[2]} />
+          </g>
           <path ref={path1Ref} fill="currentColor" d={LOGO_PATHS[0]} />
           <path ref={path2Ref} fill="currentColor" d={LOGO_PATHS[1]} />
           <path ref={path3Ref} fill="currentColor" d={LOGO_PATHS[2]} />
