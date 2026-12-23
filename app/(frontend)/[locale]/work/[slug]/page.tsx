@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { setRequestLocale } from 'next-intl/server'
 import { ProjectDetailPage } from '@/components/sections/ProjectDetailPage'
 import { getProjectBySlug, getProjectSlugs } from '@/lib/payload'
 import { PLACEHOLDER_PROJECTS, getPlaceholderProjectBySlug } from '@/lib/placeholderProjects'
@@ -258,6 +259,10 @@ const DIAGRAMS: Record<string, Record<string, React.ReactNode>> = {
 
 type Props = { params: Promise<{ slug: string; locale: string }> }
 
+// Served from the cache and refreshed at most once a minute; CMS edits also
+// clear it right away (payload/hooks/revalidateSite.ts).
+export const revalidate = 60
+
 export async function generateStaticParams() {
   const slugs = await getProjectSlugs()
   // The CMS is currently unreachable in this environment, so also generate
@@ -276,6 +281,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug, locale } = await params
+  setRequestLocale(locale)
   const project = await getProjectBySlug(slug, locale) ?? getPlaceholderProjectBySlug(slug)
   if (!project) notFound()
 

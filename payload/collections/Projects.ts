@@ -1,8 +1,10 @@
 import type { CollectionConfig } from 'payload'
+import { revalidateSiteHooks } from '../hooks/revalidateSite'
 
 export const Projects: CollectionConfig = {
   slug: 'projects',
   access: { read: () => true },
+  hooks: revalidateSiteHooks,
   admin: {
     useAsTitle: 'title',
   },

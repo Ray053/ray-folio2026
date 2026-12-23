@@ -1,8 +1,10 @@
 import type { GlobalConfig } from 'payload'
+import { revalidateSite } from '../hooks/revalidateSite'
 
 export const SiteInfo: GlobalConfig = {
   slug: 'site-info',
   access: { read: () => true },
+  hooks: { afterChange: [() => revalidateSite()] },
   fields: [
     {
       name: 'name',

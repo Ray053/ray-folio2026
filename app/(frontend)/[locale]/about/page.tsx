@@ -1,15 +1,21 @@
 import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { AboutSection } from '@/components/sections/AboutSection'
 import { getSiteInfo } from '@/lib/payload'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('about')
+// Served from the cache and refreshed at most once a minute; CMS edits also
+// clear it right away (payload/hooks/revalidateSite.ts).
+export const revalidate = 60
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'about' })
   return { title: `${t('eyebrow')} — Ray` }
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
+  setRequestLocale(locale)
   const site = await getSiteInfo(locale)
 
   return (

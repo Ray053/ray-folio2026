@@ -1,15 +1,21 @@
 import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { WorkPage, type WorkItem } from '@/components/sections/WorkPage'
 import { getProjects } from '@/lib/payload'
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('workPage')
+// Served from the cache and refreshed at most once a minute; CMS edits also
+// clear it right away (payload/hooks/revalidateSite.ts).
+export const revalidate = 60
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'workPage' })
   return { title: `${t('heading')} — Ray` }
 }
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
+  setRequestLocale(locale)
   const cms = await getProjects(locale)
   const projects: WorkItem[] = cms.map((p) => ({
     id: p.id,

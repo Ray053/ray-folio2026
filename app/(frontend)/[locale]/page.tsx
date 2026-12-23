@@ -6,7 +6,12 @@ import { Marquee } from '@/components/ui/Marquee'
 import { UnifiedTrajectory } from '@/components/ui/UnifiedTrajectory'
 import { JourneyBallMount } from '@/components/three/JourneyBallMount'
 import { LiveClock } from '@/components/layout/LiveClock'
+import { setRequestLocale } from 'next-intl/server'
 import { getProjects, getSiteInfo, type DanceVideo } from '@/lib/payload'
+
+// Served from the cache and refreshed at most once a minute; CMS edits also
+// clear it right away (payload/hooks/revalidateSite.ts).
+export const revalidate = 60
 
 // Default dance clips — the Payload CMS 'dance-videos' collection overrides
 // these whenever it has entries.
@@ -18,6 +23,7 @@ const DANCE_VIDEOS: DanceVideo[] = [
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
+  setRequestLocale(locale)
   const [projects, site] = await Promise.all([
     getProjects(locale), getSiteInfo(locale),
   ])
