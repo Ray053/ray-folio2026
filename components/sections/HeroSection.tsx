@@ -50,9 +50,17 @@ function HeroText() {
           {t('downloadCV')}
           <span style={{
             width: '26px', height: '26px', borderRadius: 0,
-            background: 'var(--color-acid)', color: 'var(--color-ink)',
+            // Acid is bright in both themes, so the glyph stays dark in both.
+            background: 'var(--color-acid)', color: '#0A0A0A',
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          }}>↗</span>
+          }}>
+            {/* Download glyph drawn as SVG — the old ↗ text arrow rendered as a
+                near-invisible speck in the mono font and read as "external link". */}
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+              <path d="M7 1.5v7.5M3.5 5.5L7 9l3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="square"/>
+              <path d="M1.5 12.5h11" stroke="currentColor" strokeWidth="2" strokeLinecap="square"/>
+            </svg>
+          </span>
         </a>
       </div>
     </>

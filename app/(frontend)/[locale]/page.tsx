@@ -11,9 +11,9 @@ import { getProjects, getSiteInfo, type DanceVideo } from '@/lib/payload'
 // Default dance clips — the Payload CMS 'dance-videos' collection overrides
 // these whenever it has entries.
 const DANCE_VIDEOS: DanceVideo[] = [
-  { id: 'd1', title: 'Freestyle', year: 2025, videoSrc: '/dance1.webm' },
-  { id: 'd2', title: 'Crew Collab', year: 2025, videoSrc: '/dance2.webm' },
-  { id: 'd3', title: 'Street Jam', year: 2024, videoSrc: '/dance3.mp4' },
+  { id: 'd1', title: 'Freestyle', year: 2025, videoSrc: '/dance-1.mp4' },
+  { id: 'd2', title: 'Crew Collab', year: 2025, videoSrc: '/dance-2.mp4' },
+  { id: 'd3', title: 'Street Jam', year: 2024, videoSrc: '/dance-3.mp4' },
 ]
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {

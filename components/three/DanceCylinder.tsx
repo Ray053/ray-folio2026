@@ -10,7 +10,7 @@ const FRONT = 1.35   // front-plane enlarge factor
 // tints for planes without a video (fallback)
 const PALETTE = ['#0033FF', '#00C2FF', '#3D6BFF', '#8AA5FF', '#CCFF00', '#001A80']
 // working default clips to fall back to when a CMS media file is missing
-const DANCE_FALLBACK = ['/dance1.webm', '/dance2.webm', '/dance3.mp4']
+const DANCE_FALLBACK = ['/dance-1.mp4', '/dance-2.mp4', '/dance-3.mp4']
 
 /**
  * A rotating 3D ring of dance clips around the particle ball. All cards stay

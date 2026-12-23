@@ -110,25 +110,58 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  /* Faint blue-grey blueprint grid — fine 1px cells with a bolder line every
-     4th cell, fixed to the viewport so it reads as a constant backdrop
-     rather than scrolling content. Painted as part of body's own background
-     so it always sits behind every element without touching z-index. */
-  background-image:
-    linear-gradient(to right, rgba(92, 130, 160, 0.12) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(92, 130, 160, 0.12) 1px, transparent 1px),
-    linear-gradient(to right, rgba(92, 130, 160, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(92, 130, 160, 0.06) 1px, transparent 1px);
-  background-size: 192px 192px, 192px 192px, 48px 48px, 48px 48px;
-  background-attachment: fixed;
 }
-.dark body {
-  /* Same grid, brightened so it still reads against a near-black background. */
+
+/* Blueprint grid behind every page — 144px cells aligned to the centred
+   1200px content column (1152px inside its 24px padding = exactly 8 cells),
+   so content edges sit on grid lines. Print-style registration crosses mark
+   a sparse checkerboard of crossings (one in eight), and a radial mask keeps
+   the grid clear in the middle of the viewport, fading toward the edges.
+   Fixed to the viewport; z-index -1 keeps it under all content while body's
+   own background colour still paints the canvas beneath it.
+   Alignment: with a tiled background, 50% puts the tile's centre on the
+   viewport's centre, so `50% + 72px` lands a 144px line on the column's
+   left edge (W/2 - 576px ≡ W/2 mod 144) and plain 50% lands a 576px cross
+   tile's centre on it. Below 1200px the column is flush at 24px. */
+body::before {
+  --grid-cell: 144px;
+  --grid-x: calc(50% + 72px);
+  --cross-x: 50%;
+  --cross-x2: calc(50% + 288px);
+  --grid-line: rgba(92, 130, 160, 0.14);
+  --grid-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='576' height='576'%3E%3Cpath d='M288.5 280.5v16M280.5 288.5h16' stroke='%23FF8A3D' stroke-opacity='.7'/%3E%3C/svg%3E");
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(140, 170, 220, 0.16) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(140, 170, 220, 0.16) 1px, transparent 1px),
-    linear-gradient(to right, rgba(140, 170, 220, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(140, 170, 220, 0.08) 1px, transparent 1px);
+    var(--grid-cross),
+    var(--grid-cross),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 576px 576px, 576px 576px, var(--grid-cell) var(--grid-cell), var(--grid-cell) var(--grid-cell);
+  /* Cross tiles are centred on 288px: the first layer's crosses sit on the
+     column edge at y = 0, the second is offset half a tile (checkerboard). */
+  background-position:
+    var(--cross-x) -288px,
+    var(--cross-x2) 0,
+    var(--grid-x) 0,
+    var(--grid-x) 0;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 42%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 42%, #000 30%, transparent 100%);
+}
+@media (max-width: 1200px) {
+  body::before {
+    --grid-x: 24px;
+    --cross-x: calc(24px - 288px);
+    --cross-x2: 24px;
+  }
+}
+.dark body::before {
+  /* Same grid, brightened so it still reads against a near-black background. */
+  --grid-line: rgba(140, 170, 220, 0.16);
+  --grid-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='576' height='576'%3E%3Cpath d='M288.5 280.5v16M280.5 288.5h16' stroke='%23FF8A3D' stroke-opacity='.8'/%3E%3C/svg%3E");
 }
 
 /* ─── Lenis smooth scroll ────────────────────────────── */
