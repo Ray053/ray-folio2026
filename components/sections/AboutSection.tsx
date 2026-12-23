@@ -176,7 +176,7 @@ export function AboutSection({ info }: { info?: AboutInfo }) {
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <ContactRow label="Email" value={info?.email || 'ray70804@gmail.com'} href={`mailto:${info?.email || 'ray70804@gmail.com'}`} />
+              <ContactRow label="Email" value={info?.email || 'rayuxuitaiwan@gmail.com'} href={`mailto:${info?.email || 'rayuxuitaiwan@gmail.com'}`} />
               {info?.github && <ContactRow label="GitHub" value={info.github.replace(/^https?:\/\//, '')} href={info.github} />}
               {info?.linkedin && <ContactRow label="LinkedIn" value={info.linkedin.replace(/^https?:\/\//, '')} href={info.linkedin} />}
               {!info?.github && <ContactRow label="GitHub" value="github.com/ray" href="https://github.com/" />}

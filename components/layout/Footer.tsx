@@ -60,7 +60,7 @@ export function Footer() {
               color: 'var(--color-ink)', margin: 0, wordBreak: 'break-all',
             }}
           >
-            ray70804@gmail.com
+            rayuxuitaiwan@gmail.com
           </p>
 
           <div style={{ display: 'flex', gap: '24px' }}>
